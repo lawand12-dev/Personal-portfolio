@@ -29,6 +29,7 @@ function ArticleDetailPage() {
       ? `${article.title} — Lawand Soran`
       : "Article not found — Lawand Soran",
     article ? article.summary : "The requested article could not be found.",
+    article ? "index,follow" : "noindex,follow",
   );
 
   if (!article) {

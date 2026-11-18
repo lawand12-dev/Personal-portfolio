@@ -1,5 +1,11 @@
 import { useEffect } from 'react'
 
+export function normalizeCanonicalPath(pathname: string): string {
+  const withoutIndex = pathname.replace(/\/index\.html$/i, '')
+  const trimmed = withoutIndex.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}
+
 function usePageMetadata(
   title: string,
   description: string,
@@ -27,7 +33,7 @@ function usePageMetadata(
 
     document.title = title
 
-    const currentUrl = `https://lawandsoran.site${window.location.pathname}`
+    const currentUrl = `https://lawandsoran.site${normalizeCanonicalPath(window.location.pathname)}`
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (canonical) {
       canonical.href = currentUrl
