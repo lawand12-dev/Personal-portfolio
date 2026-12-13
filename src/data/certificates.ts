@@ -29,8 +29,8 @@ export const certificates: Certificate[] = [
     image: scrimbaFullStackCertificate,
     imageAlt:
       'Scrimba certificate of completion for Lawand Soran in The Fullstack Developer Path',
-    width: 960,
-    height: 540,
+    width: 640,
+    height: 360,
   },
   {
     id: 'scrimba-ai-engineer-path',
@@ -44,7 +44,7 @@ export const certificates: Certificate[] = [
     image: scrimbaAiEngineerCertificate,
     imageAlt:
       'Scrimba certificate of completion for Lawand Soran in The AI Engineer Path',
-    width: 960,
-    height: 540,
+    width: 640,
+    height: 360,
   },
 ]

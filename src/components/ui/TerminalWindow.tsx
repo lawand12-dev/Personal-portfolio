@@ -62,7 +62,7 @@ function TerminalWindow() {
     let timeout: number
     const typeNextCharacter = () => {
       const nextIndex = Math.min(
-        visibleCharactersRef.current + 1,
+        visibleCharactersRef.current + 3,
         initialTranscript.length,
       )
       visibleCharactersRef.current = nextIndex
@@ -81,12 +81,13 @@ function TerminalWindow() {
     return () => window.clearTimeout(timeout)
   }, [shouldReduceMotion])
 
-  // Scroll to bottom when history grows
+  // Scroll to bottom when history grows or the intro finishes typing.
+  // (Not on every keystroke-tick: that forces a layout read per frame.)
   useEffect(() => {
     if (terminalBodyRef.current) {
       terminalBodyRef.current.scrollTop = terminalBodyRef.current.scrollHeight
     }
-  }, [history, visibleCharacters])
+  }, [history, isInteractive])
 
   function handleTerminalClick() {
     if (!isInteractive) {
@@ -122,6 +123,7 @@ function TerminalWindow() {
           type: 'output',
           text: [
             'Available commands:',
+            '  work      - featured project: ToolChain',
             '  skills    - inspect languages, frameworks, & tooling',
             '  contact   - email & meeting links',
             '  about     - bio and product ethos',
@@ -129,6 +131,20 @@ function TerminalWindow() {
             '  sound     - toggle mechanical sound effects',
             '  clear     - clear terminal session',
             '  whoami    - identity check',
+          ].join('\n'),
+        })
+        break
+
+      case 'work':
+      case 'toolchain':
+        newItems.push({
+          type: 'output',
+          text: [
+            'ToolChain — engineering intelligence infrastructure',
+            '3,226 verified records · 24 read-only MCP tools · zero-LLM search',
+            'live:   https://toolchain.run',
+            'source: https://github.com/lawand12-dev/ToolChain',
+            'See /work for details.',
           ].join('\n'),
         })
         break
@@ -167,7 +183,7 @@ function TerminalWindow() {
       case 'writing':
         newItems.push({
           type: 'output',
-          text: 'Latest: "Why smart AI models still write like bots" (4 min read)\nBrowse all articles at /writing',
+          text: 'Latest: "Why smart AI models still write like bots" (5 min read)\nBrowse all articles at /writing',
         })
         break
 

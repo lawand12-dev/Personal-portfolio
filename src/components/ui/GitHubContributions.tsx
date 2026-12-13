@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ContributionSkyline from '../../contribution'
 import type { ContributionDay } from '../../contribution-utils'
 
@@ -36,8 +36,32 @@ function isContributionResponse(
 function GitHubContributions() {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LoadState>({ status: 'loading' })
+  const gateRef = useRef<HTMLDivElement>(null)
+  const [started, setStarted] = useState(false)
+
+  // Don't compete with first paint: start fetching only near the viewport.
+  useEffect(() => {
+    const gate = gateRef.current
+    if (!gate || started) return
+    if (typeof IntersectionObserver === 'undefined') {
+      const timeout = window.setTimeout(() => setStarted(true), 0)
+      return () => window.clearTimeout(timeout)
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setStarted(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '400px' },
+    )
+    observer.observe(gate)
+    return () => observer.disconnect()
+  }, [started])
 
   useEffect(() => {
+    if (!started) return
     const controller = new AbortController()
 
     async function loadContributions() {
@@ -63,13 +87,15 @@ function GitHubContributions() {
 
     void loadContributions()
     return () => controller.abort()
-  }, [attempt])
+  }, [attempt, started])
 
   if (state.status === 'loading') {
     return (
-      <p aria-busy="true" className="portfolio-body mt-8" role="status">
-        Loading contributions…
-      </p>
+      <div ref={gateRef}>
+        <p aria-busy="true" className="portfolio-body mt-8" role="status">
+          Loading contributions…
+        </p>
+      </div>
     )
   }
 
@@ -102,7 +128,11 @@ function GitHubContributions() {
     )
   }
 
-  return <ContributionSkyline data={state.data} />
+  return (
+    <div ref={gateRef}>
+      <ContributionSkyline data={state.data} />
+    </div>
+  )
 }
 
 export default GitHubContributions

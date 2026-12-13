@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useParams } from "react-router";
 import ActionLink from "../components/ui/ActionLink";
 import { getAdjacentArticles, getArticleBySlug } from "../data/articles";
@@ -8,20 +8,30 @@ function ArticleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const article = slug ? getArticleBySlug(slug) : undefined;
   const adjacent = slug ? getAdjacentArticles(slug) : {};
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressRef = useRef<HTMLDivElement>(null);
 
+  // rAF-throttled direct style writes: no re-render per scroll event.
   useEffect(() => {
-    function handleScroll() {
+    let frame = 0;
+    function update() {
+      frame = 0;
       const total =
         document.documentElement.scrollHeight - window.innerHeight;
-      if (total > 0) {
-        setScrollProgress(
-          Math.min(100, Math.max(0, (window.scrollY / total) * 100)),
-        );
+      const progress =
+        total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${progress})`;
       }
     }
+    function handleScroll() {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    }
+    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   usePageMetadata(
@@ -62,8 +72,9 @@ function ArticleDetailPage() {
         className="fixed top-0 left-0 right-0 z-50 h-0.5 bg-line pointer-events-none"
       >
         <div
-          className="h-full bg-primary transition-all duration-75"
-          style={{ width: `${scrollProgress}%` }}
+          className="h-full origin-left bg-primary"
+          ref={progressRef}
+          style={{ transform: "scaleX(0)" }}
         />
       </div>
 

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
-import type { Article } from '../../data/articles'
+import type { ArticleSummary } from '../../data/articleMeta'
 
 type ArticleCardProps = {
-  article: Article
+  article: ArticleSummary
   headingLevel?: 'h2' | 'h3'
 }
 

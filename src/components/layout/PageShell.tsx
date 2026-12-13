@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, m, useReducedMotion } from 'motion/react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, m, useReducedMotion, useScroll } from 'motion/react'
 import { useLocation, useOutlet } from 'react-router'
-import CommandPalette from '../ui/CommandPalette'
 import Footer from './Footer'
 import NavBar from './NavBar'
+
+// Base UI Dialog stays out of the initial chunk; the shell mounts the
+// palette on first ⌘K / nav-button intent (see below).
+const CommandPalette = lazy(() => import('../ui/CommandPalette'))
 
 /**
  * Freezes the route outlet at the moment of mount.
@@ -19,6 +22,26 @@ function FrozenOutlet() {
 function PageShell() {
   const { pathname, hash } = useLocation()
   const shouldReduceMotion = useReducedMotion()
+  const { scrollYProgress } = useScroll()
+  const [paletteRequested, setPaletteRequested] = useState(false)
+
+  // Shell owns the trigger so opening the palette lazy-loads it exactly once.
+  useEffect(() => {
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        setPaletteRequested(true)
+      }
+    }
+    function handleOpenEvent() {
+      setPaletteRequested(true)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('open-command-palette', handleOpenEvent)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('open-command-palette', handleOpenEvent)
+    }
+  }, [])
   const mainRef = useRef<HTMLElement>(null)
   const previousPath = useRef(pathname)
 
@@ -62,8 +85,17 @@ function PageShell() {
       <a className="portfolio-skip-link" href="#main-content">
         Skip to content
       </a>
+      <m.div
+        aria-hidden="true"
+        className="portfolio-scroll-progress"
+        style={{ scaleX: scrollYProgress }}
+      />
       <NavBar />
-      <CommandPalette />
+      {paletteRequested ? (
+        <Suspense fallback={null}>
+          <CommandPalette initialOpen />
+        </Suspense>
+      ) : null}
       <main
         className="portfolio-container"
         id="main-content"
@@ -80,25 +112,20 @@ function PageShell() {
           }}
         >
           <m.div
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            animate={{ opacity: 1, y: 0 }}
             exit={
               shouldReduceMotion
                 ? { opacity: 0 }
                 : {
                     opacity: 0,
                     y: -10,
-                    filter: 'blur(4px)',
                     transition: {
                       duration: 0.22,
                       ease: [0.4, 0, 1, 1],
                     },
                   }
             }
-            initial={
-              shouldReduceMotion
-                ? false
-                : { opacity: 0, y: 20, filter: 'blur(6px)' }
-            }
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 20 }}
             key={pathname}
             transition={
               shouldReduceMotion

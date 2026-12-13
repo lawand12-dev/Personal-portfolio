@@ -1,4 +1,3 @@
-import { Collapsible } from '@base-ui/react/collapsible'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Link, NavLink } from 'react-router'
 import logo from '../../assets/LS_logo.svg'
@@ -64,11 +63,7 @@ function NavBar() {
       className="portfolio-header sticky top-0 z-20 border-b border-line bg-page"
       onKeyDown={handleMobileNavigationKeyDown}
     >
-      <Collapsible.Root
-        className="portfolio-container portfolio-header-inner"
-        onOpenChange={setMobileNavigationOpen}
-        open={mobileNavigationOpen}
-      >
+      <div className="portfolio-container portfolio-header-inner">
         <div className="portfolio-header-row flex min-h-16 items-center justify-between gap-6">
           <Link
             aria-label="Lawand Soran, home"
@@ -101,17 +96,20 @@ function NavBar() {
             </button>
           </nav>
 
-          <Collapsible.Trigger
+          <button
             aria-controls="mobile-primary-navigation"
+            aria-expanded={mobileNavigationOpen}
             className="portfolio-menu-trigger"
+            onClick={() => setMobileNavigationOpen((open) => !open)}
             ref={menuButtonRef}
             type="button"
           >
             Menu
-          </Collapsible.Trigger>
+          </button>
         </div>
 
-        <Collapsible.Panel
+        {mobileNavigationOpen ? (
+        <div
           className="portfolio-mobile-links"
           id="mobile-primary-navigation"
         >
@@ -132,8 +130,9 @@ function NavBar() {
               <kbd className="portfolio-kbd">⌘K</kbd>
             </button>
           </nav>
-        </Collapsible.Panel>
-      </Collapsible.Root>
+        </div>
+        ) : null}
+      </div>
     </header>
   )
 }

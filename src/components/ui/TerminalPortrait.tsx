@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useReducedMotion } from 'motion/react'
-import lawandPhoto from '../../assets/Lawand.jpg'
+import lawandPhoto from '../../assets/Lawand.webp'
 import { playSwitchSound } from '../../utils/sound'
 
 type ViewMode = 'binary' | 'photo'
@@ -207,7 +207,7 @@ function TerminalPortrait() {
             <span className="portfolio-terminal-control portfolio-terminal-control--maximize" />
           </div>
           <span className="font-mono text-meta text-secondary truncate">
-            {mode === 'binary' ? '~/portrait.bin' : '~/portrait.jpg'}
+            {mode === 'binary' ? '~/portrait.bin' : '~/portrait.webp'}
           </span>
         </div>
 
@@ -288,12 +288,16 @@ function TerminalPortrait() {
           <img
             alt="Portrait of Lawand Soran, full-stack developer and founder"
             className="block h-full w-full object-cover"
+            decoding="async"
+            height="700"
+            loading="lazy"
             src={lawandPhoto}
+            width="702"
           />
         )}
 
         <div className="pointer-events-none absolute bottom-3 right-3 rounded-control bg-raised/80 px-2 py-1 font-mono text-meta text-secondary backdrop-blur-xs">
-          {mode === 'binary' ? '64×64 scan' : '702×700 px'}
+          {mode === 'binary' ? '64×64 scan' : 'photo · webp'}
         </div>
       </div>
     </aside>

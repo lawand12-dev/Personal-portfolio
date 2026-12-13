@@ -13,11 +13,7 @@ function Reveal({ children, className, delay = 0 }: RevealProps) {
   return (
     <m.div
       className={className}
-      initial={
-        shouldReduceMotion
-          ? false
-          : { opacity: 0, y: 24, filter: 'blur(4px)' }
-      }
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
       transition={
         shouldReduceMotion
           ? { duration: 0 }
@@ -25,9 +21,7 @@ function Reveal({ children, className, delay = 0 }: RevealProps) {
       }
       viewport={{ amount: 0.12, once: true }}
       whileInView={
-        shouldReduceMotion
-          ? undefined
-          : { opacity: 1, y: 0, filter: 'blur(0px)' }
+        shouldReduceMotion ? undefined : { opacity: 1, y: 0 }
       }
     >
       {children}

@@ -1,13 +1,35 @@
+import { lazy, Suspense } from "react";
 import SocialLinks from "../components/layout/SocialLinks";
 import ActionLink from "../components/ui/ActionLink";
 import ArticleCard from "../components/ui/ArticleCard";
-import GitHubContributions from "../components/ui/GitHubContributions";
 import GitHubActivity from "../components/ui/GitHubActivity";
+import HeroCanvas from "../components/ui/HeroCanvas";
 import PageTitle from "../components/ui/PageTitle";
+import ProjectCard from "../components/ui/ProjectCard";
 import Reveal from "../components/ui/Reveal";
 import TerminalWindow from "../components/ui/TerminalWindow";
-import { getArticles } from "../data/articles";
+import { getArticleSummaries } from "../data/articleMeta";
+import { getFeaturedProjects } from "../data/projects";
 import usePageMetadata from "../hooks/usePageMetadata";
+
+// The contribution skyline (canvas, ~1.5k lines) sits far below the fold;
+// keep it out of the initial chunk and load it on demand.
+const GitHubContributions = lazy(
+  () => import("../components/ui/GitHubContributions"),
+);
+
+const marqueeItems = [
+  "React 19",
+  "TypeScript",
+  "Vite 8",
+  "Tailwind CSS 4",
+  "Node.js",
+  "SQLite + FTS5",
+  "MCP",
+  "Motion",
+  "Canvas",
+  "Vitest",
+];
 
 const skillGroups = [
   {
@@ -32,11 +54,11 @@ const skillGroups = [
   },
   {
     label: "animation/",
-    items: ["Motion for React", "CSS transitions"],
+    items: ["Motion for React", "Canvas 2D", "CSS transitions"],
   },
   {
     label: "tools/",
-    items: ["Git", "GitHub", "GitHub Actions", "Vitest", "Figma"],
+    items: ["Git", "GitHub", "GitHub Actions", "Vitest", "MCP", "Figma"],
   },
   {
     label: "learning/",
@@ -45,7 +67,8 @@ const skillGroups = [
 ];
 
 function HomePage() {
-  const [featuredArticle] = getArticles();
+  const [featuredArticle] = getArticleSummaries();
+  const featuredProjects = getFeaturedProjects();
 
   usePageMetadata(
     "Lawand Soran — Full-Stack Developer & Founder",
@@ -56,8 +79,9 @@ function HomePage() {
     <>
       <section
         aria-labelledby="home-title"
-        className="portfolio-hero grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]"
+        className="portfolio-hero portfolio-hero--canvas grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]"
       >
+        <HeroCanvas />
         <div className="portfolio-hero-copy">
           <p className="portfolio-eyebrow">~/intro</p>
           <PageTitle
@@ -80,6 +104,23 @@ function HomePage() {
         <TerminalWindow />
       </section>
 
+      <div aria-hidden="true" className="portfolio-marquee">
+        <div className="portfolio-marquee-track">
+          {[0, 1].map((copy) => (
+            <span className="portfolio-marquee-group" key={copy}>
+              {marqueeItems.map((item) => (
+                <span className="portfolio-marquee-item" key={`${copy}-${item}`}>
+                  {item} <span className="portfolio-marquee-sep">✦</span>
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="sr-only">
+        Technologies: {marqueeItems.join(", ")}
+      </p>
+
       <Reveal>
         <section
           aria-labelledby="work-heading"
@@ -93,14 +134,12 @@ function HomePage() {
           >
             Projects are where I put new ideas and skills into practice.
           </SectionHeading>
-          <div className="portfolio-empty-state mt-8">
-            <div>
-              <h3 className="portfolio-subheading">Projects are in progress</h3>
-              <p className="portfolio-body mt-3 max-w-reading">
-                I haven&apos;t published a project yet. When I do, you&apos;ll
-                find what it does, how I built it, and links to explore it here.
-              </p>
-            </div>
+          <div className="mt-8 grid gap-6">
+            {featuredProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+          <div className="portfolio-section-action">
             <ActionLink to="/work">View all work</ActionLink>
           </div>
         </section>
@@ -167,7 +206,19 @@ function HomePage() {
             A year of activity from my GitHub profile.
           </SectionHeading>
           <div className="mt-8">
-            <GitHubContributions />
+            <Suspense
+              fallback={
+                <p
+                  aria-busy="true"
+                  className="portfolio-body portfolio-contributions-loading"
+                  role="status"
+                >
+                  Loading contributions…
+                </p>
+              }
+            >
+              <GitHubContributions />
+            </Suspense>
             <GitHubActivity />
           </div>
         </section>

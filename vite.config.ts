@@ -217,6 +217,21 @@ function routeMetadataHtmlPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), routeMetadataHtmlPlugin()],
+  build: {
+    target: "es2022",
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("motion")) return "vendor-motion";
+          if (id.includes("@base-ui")) return "vendor-ui";
+          if (id.includes("react-router")) return "vendor-router";
+          if (id.includes("react-dom") || id.includes("/react/")) return "vendor-react";
+          return "vendor";
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: "jsdom",

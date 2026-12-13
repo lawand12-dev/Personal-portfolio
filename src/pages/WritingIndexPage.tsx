@@ -1,10 +1,10 @@
 import ArticleCard from "../components/ui/ArticleCard";
 import PageTitle from "../components/ui/PageTitle";
-import { getArticles } from "../data/articles";
+import { getArticleSummaries } from "../data/articleMeta";
 import usePageMetadata from "../hooks/usePageMetadata";
 
 function WritingIndexPage() {
-  const articles = getArticles();
+  const articles = getArticleSummaries();
 
   usePageMetadata(
     "Writing — Lawand Soran — Full-Stack Developer & Founder",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAdjacentArticles, getArticleBySlug, getArticles } from "./articles";
+import { getArticleSummaries } from "./articleMeta";
 
 describe("articles data accessors", () => {
   it("returns published articles with non-empty metadata", () => {
@@ -25,6 +26,21 @@ describe("articles data accessors", () => {
   it("returns undefined for non-existent slug", () => {
     const article = getArticleBySlug("does-not-exist-slug");
     expect(article).toBeUndefined();
+  });
+
+  it("keeps articleMeta summaries in sync with full articles", () => {
+    const summaries = getArticleSummaries();
+    const full = getArticles();
+    expect(summaries.map((s) => s.slug)).toEqual(full.map((a) => a.slug));
+    for (const summary of summaries) {
+      const article = full.find((a) => a.slug === summary.slug);
+      expect(article).toBeDefined();
+      expect(summary.title).toBe(article?.title);
+      expect(summary.date).toBe(article?.date);
+      expect(summary.formattedDate).toBe(article?.formattedDate);
+      expect(summary.readTime).toBe(article?.readTime);
+      expect(summary.summary).toBe(article?.summary);
+    }
   });
 
   it("returns adjacent articles correctly", () => {

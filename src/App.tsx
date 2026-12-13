@@ -1,17 +1,21 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { LazyMotion, domAnimation } from 'motion/react'
 import { BrowserRouter, Route, Routes } from 'react-router'
-import { Analytics } from '@vercel/analytics/react'
 import PageShell from './components/layout/PageShell'
 import HomePage from './pages/HomePage'
-import WritingIndexPage from './pages/WritingIndexPage'
 import './styles/Portfolio.css'
 
+const Analytics = lazy(() =>
+  import('@vercel/analytics/react').then((module) => ({
+    default: module.Analytics,
+  })),
+)
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const ArticleDetailPage = lazy(() => import('./pages/ArticleDetailPage'))
 const KitchenSinkPage = lazy(() => import('./pages/KitchenSinkPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const WorkIndexPage = lazy(() => import('./pages/WorkIndexPage'))
+const WritingIndexPage = lazy(() => import('./pages/WritingIndexPage'))
 
 function PageLoading({ children }: { children: ReactNode }) {
   return (
@@ -50,7 +54,14 @@ function App() {
               }
               path="work"
             />
-            <Route element={<WritingIndexPage />} path="writing" />
+            <Route
+              element={
+                <PageLoading>
+                  <WritingIndexPage />
+                </PageLoading>
+              }
+              path="writing"
+            />
             <Route
               element={
                 <PageLoading>
@@ -78,7 +89,9 @@ function App() {
           </Route>
         </Routes>
       </BrowserRouter>
-      <Analytics />
+      <Suspense fallback={null}>
+        <Analytics />
+      </Suspense>
     </LazyMotion>
   )
 }

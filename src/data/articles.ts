@@ -122,8 +122,12 @@ export function getArticles(): Article[] {
   return articles
 }
 
+/** Slug → article index, built once so lookups stay O(1) as the archive grows. */
+const articleIndexBySlug = new Map(articles.map((article, index) => [article.slug, index]))
+
 export function getArticleBySlug(slug: string): Article | undefined {
-  return articles.find((article) => article.slug === slug)
+  const index = articleIndexBySlug.get(slug)
+  return index === undefined ? undefined : articles[index]
 }
 
 /** `newer` and `older` neighbours in publication order, for article-to-article navigation. */
@@ -131,8 +135,8 @@ export function getAdjacentArticles(slug: string): {
   newer?: Article
   older?: Article
 } {
-  const index = articles.findIndex((article) => article.slug === slug)
-  if (index === -1) return {}
+  const index = articleIndexBySlug.get(slug)
+  if (index === undefined) return {}
   return { newer: articles[index - 1], older: articles[index + 1] }
 }
 

@@ -1,31 +1,43 @@
 import { Dialog } from '@base-ui/react/dialog'
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type KeyboardEvent,
 } from 'react'
 import { useNavigate } from 'react-router'
-import { getArticles } from '../../data/articles'
+import { getArticleSummaries } from '../../data/articleMeta'
 import { certificates } from '../../data/certificates'
+import { getProjects } from '../../data/projects'
 import { isSoundEnabled, toggleSound } from '../../utils/sound'
 
 interface PaletteItem {
   id: string
-  category: 'Navigation' | 'Articles' | 'Certificates' | 'Connect' | 'Actions'
+  category: 'Navigation' | 'Projects' | 'Articles' | 'Certificates' | 'Connect' | 'Actions'
   title: string
   subtitle: string
   shortcut?: string
+  /** Precomputed lowercase search text (title + subtitle + shortcut + category). */
+  searchText?: string
   to?: string
   href?: string
   onSelect?: () => void
 }
 
-export default function CommandPalette() {
-  const [open, setOpen] = useState(false)
+function withSearchText(item: PaletteItem): PaletteItem {
+  return {
+    ...item,
+    searchText: `${item.title} ${item.subtitle} ${item.shortcut ?? ''} ${item.category}`.toLowerCase(),
+  }
+}
+
+export default function CommandPalette({ initialOpen = false }: { initialOpen?: boolean }) {
+  const [open, setOpen] = useState(initialOpen)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [soundEnabled, setSoundEnabled] = useState(() => isSoundEnabled())
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const navigate = useNavigate()
@@ -59,9 +71,11 @@ export default function CommandPalette() {
     }
   }, [])
 
-  const articles = getArticles()
-
-  const allItems: PaletteItem[] = [
+  // Rebuilt only when the sound toggle flips; each item's lowercase
+  // search text is precomputed once instead of per keystroke.
+  const allItems: PaletteItem[] = useMemo(
+    (): PaletteItem[] =>
+      ([
     {
       id: 'nav-home',
       category: 'Navigation',
@@ -102,7 +116,15 @@ export default function CommandPalette() {
       shortcut: '~/certs',
       to: '/about#certificates',
     },
-    ...articles.map((article) => ({
+    ...getProjects().map((project) => ({
+      id: `project-${project.id}`,
+      category: 'Projects' as const,
+      title: project.name,
+      subtitle: `${project.tagline} · ${project.stats[0]?.value.toLocaleString('en-US') ?? ''} ${project.stats[0]?.label ?? ''}`,
+      shortcut: '~/work',
+      to: '/work',
+    })),
+    ...getArticleSummaries().map((article) => ({
       id: `article-${article.slug}`,
       category: 'Articles' as const,
       title: article.title,
@@ -161,10 +183,10 @@ export default function CommandPalette() {
     {
       id: 'action-sound',
       category: 'Actions',
-      title: `Toggle audio effects (${isSoundEnabled() ? 'Sound: ON' : 'Sound: OFF'})`,
+      title: `Toggle audio effects (${soundEnabled ? 'Sound: ON' : 'Sound: OFF'})`,
       subtitle: 'Mechanical keyboard clicks for terminal and UI actions',
       shortcut: 'sound',
-      onSelect: () => toggleSound(),
+      onSelect: () => setSoundEnabled(toggleSound()),
     },
     {
       id: 'action-rss',
@@ -174,17 +196,18 @@ export default function CommandPalette() {
       shortcut: 'rss',
       href: '/feed.xml',
     },
-  ]
+      ] as PaletteItem[]).map(withSearchText),
+    [soundEnabled],
+  )
 
   const trimmed = query.trim().toLowerCase()
-  const filteredItems = trimmed
-    ? allItems.filter(
-        (item) =>
-          item.title.toLowerCase().includes(trimmed) ||
-          item.subtitle.toLowerCase().includes(trimmed) ||
-          (item.shortcut && item.shortcut.toLowerCase().includes(trimmed)),
-      )
-    : allItems
+  const filteredItems = useMemo(
+    () =>
+      trimmed
+        ? allItems.filter((item) => item.searchText?.includes(trimmed))
+        : allItems,
+    [allItems, trimmed],
+  )
 
   useEffect(() => {
     if (listRef.current) {
